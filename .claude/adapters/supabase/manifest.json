@@ -22,9 +22,6 @@
     "hook": ".claude/hooks/block-migration-writes.mjs",
     "note": "blocks migration SQL writes outside the deploy-time round"
   },
-  "e2eSmoke": {
-    "script": ".claude/scripts/e2e-smoke.sh"
-  },
   "locations": "in-place",
   "note": "Files are referenced at their current discoverable locations (.claude/skills, .claude/scripts, .claude/hooks)."
 }

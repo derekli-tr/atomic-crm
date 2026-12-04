@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse(Bash) — single guard for Bash commands. Blocks commands that open browser windows (headed Playwright, Vite --open) for every caller, blocks the orchestrator from mutating the review/dispatch guard state under <sessionDir>/{reviews,breaker}, and blocks gated subagents from running validation commands (validate-on-stop.mjs runs them automatically on SubagentStop).
+// PreToolUse(Bash) — single guard for Bash commands. Blocks commands that open browser windows (Vite --open) for every caller, blocks the orchestrator from mutating the review/dispatch guard state under <sessionDir>/{reviews,breaker}, and blocks gated subagents from running validation commands (validate-on-stop.mjs runs them automatically on SubagentStop).
 
 import { readFileSync } from "node:fs";
 import { createHookContext } from "./lib/context.mjs";
@@ -24,18 +24,10 @@ const cmd = input.tool_input?.command || "";
 if (!cmd) process.exit(0);
 
 // Browser rules — any caller: this sandbox has no display, a headed run hangs forever.
-const opensHeadedPlaywright = (c) =>
-  /playwright/.test(c) &&
-  (/(--headed|--ui\b|--debug\b)/.test(c) ||
-    /playwright\s+(open|codegen)\b/.test(c));
 const opensViteBrowser = (c) =>
   /(vite|npm run (dev|start|start-demo))/.test(c) && c.includes("--open");
 
 const BROWSER_RULES = [
-  [
-    opensHeadedPlaywright,
-    "Playwright must stay headless (this sandbox has no display): drop --headed / --ui / --debug, and don't run `playwright open` / `codegen`. Headless is the default, no flag needed.",
-  ],
   [
     opensViteBrowser,
     "Vite must not use --open (opens a browser window). Remove the --open flag.",
@@ -98,9 +90,6 @@ const runsUnitTests = (c) =>
   /(npm\s+run\s+test(:unit)?(:[a-z]+)?|npm\s+test\b|npx\s+vitest|make\s+test(-unit)?(-[a-z]+)?)/.test(
     c,
   );
-const runsE2eTests = (c) =>
-  !/E2E_SMOKE_DRY=1/.test(c) &&
-  /(npx\s+playwright\s+test|make\s+test-e2e|e2e-smoke\.sh)/.test(c);
 const runsLint = (c) => /(make\s+lint\b|npm\s+run\s+lint\b)/.test(c);
 const runsBuild = (c) =>
   /(npx\s+vite\s+build|npm\s+run\s+build\b|make\s+build\b)/.test(c);
@@ -116,11 +105,7 @@ const CATEGORY_RULES = {
   ],
   unit: [
     runsUnitTests,
-    "unit tests: the validation hooks run vitest automatically. In this sandbox vitest browser mode HANGS without CI=true (chromium headed waits for display). Trust the hooks.",
-  ],
-  e2e: [
-    runsE2eTests,
-    "e2e tests: NO agent launches the suite, not even the orchestrator. The e2e-on-feature-review hook runs it once, on the integrated session worktree, only after the feature review APPROVED, and writes <session_dir>/e2e-result.json. Write the spec, read the result, don't run it.",
+    "unit tests: the validation hooks run vitest automatically. Trust the hooks.",
   ],
   lint: [
     runsLint,
@@ -135,7 +120,7 @@ const CATEGORY_RULES = {
 // Which categories to guard comes from the SAME config the validation chain runs
 // (kills the triple-encoding: runner, guard, and doc no longer drift). Each
 // validation step's kind maps to a category (lint included — it is now a chain
-// step), plus validation.extraForbidden (build, e2e — never run during tickets,
+// step), plus validation.extraForbidden (build — never run during tickets,
 // not part of the chain). Fail-open to ALL categories if the config can't be read,
 // so a malformed config never weakens the guard.
 const KIND_TO_CATEGORY = {
@@ -143,7 +128,6 @@ const KIND_TO_CATEGORY = {
   typecheck: "typecheck",
   lint: "lint",
   unit: "unit",
-  e2e: "e2e",
 };
 let activeCategories;
 try {
@@ -156,17 +140,6 @@ try {
   ]);
 } catch {
   activeCategories = new Set(Object.keys(CATEGORY_RULES));
-}
-
-// e2e is the one category gated for EVERY caller, not just the two agents below:
-// launching the suite is a hook's job (e2e-on-feature-review.mjs), so an orchestrator
-// or a main-session Bash call must be refused too. Still config-driven — drop "e2e"
-// from validation.extraForbidden and this stops applying, like any other category.
-if (activeCategories.has("e2e") && runsE2eTests(cmd)) {
-  ctx.block({
-    reason: `Validation command forbidden: ${CATEGORY_RULES.e2e[1]} See .claude/rules/validation-commands.md.`,
-    log: `e2e any-caller cmd=${cmd.slice(0, 120)}`,
-  });
 }
 
 // Validation rules — gated subagents only: the validation hooks already run

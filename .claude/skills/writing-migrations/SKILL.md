@@ -175,7 +175,7 @@ Then stop and emit the output contract as your very last line — one of:
 - `NO_MIGRATION_NEEDED` — only after computing the diff (step 1) and confirming no schema impact.
 - `FAILED: <one-line reason>`
 
-SubagentStop hooks (typecheck/prettier/unit/e2e) run automatically; they should
+SubagentStop hooks (typecheck/prettier/unit) run automatically; they should
 pass since you only touched SQL. The orchestrator then sends you to
 quality-reviewer (`MODE: migration-review`) and the merger.
 

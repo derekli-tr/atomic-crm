@@ -1,6 +1,6 @@
 // Tests for cleanup-session.mjs: the SessionEnd hook that tears down this
 // session's worktrees (_session, simple, TASK-XXX) under <WORKTREE_BASE> and
-// removes the promotion lock + Playwright test-results. Builds a throwaway repo
+// removes the promotion lock. Builds a throwaway repo
 // with real worktrees ("claude" Node project, real git/worktree work).
 
 import { spawnSync } from "node:child_process";
@@ -51,10 +51,7 @@ const setup = () => {
   g("worktree", "add", "-q", join(base, "simple"), `${SHORT}/simple`);
 
   const promoteLock = join(app, ".promote.lock");
-  const testResults = join(app, "test-results");
   writeFileSync(promoteLock, "");
-  mkdirSync(testResults, { recursive: true });
-  writeFileSync(join(testResults, ".last-run.json"), "{}");
 
   const env = { ...process.env, APP_DIR: app, HARNESS_TMP_ROOT: tmpRoot };
   delete env.CHAT_SESSION_DIR;
@@ -65,7 +62,7 @@ const setup = () => {
       encoding: "utf8",
     });
   const worktreeList = () => g("worktree", "list", "--porcelain").stdout;
-  return { app, base, promoteLock, testResults, run, worktreeList };
+  return { app, base, promoteLock, run, worktreeList };
 };
 
 describe("cleanup-session", () => {
@@ -77,14 +74,6 @@ describe("cleanup-session", () => {
     // Only the main worktree remains registered.
     expect(worktreeList()).not.toContain("_session");
     expect(worktreeList()).not.toContain("/simple");
-  });
-
-  // The suite runs in the _session worktree, so the repo copy can only be a human's
-  // `make test-e2e` output or a concurrent session's. Neither is this session's to drop.
-  test("leaves the repo's Playwright test-results in place", () => {
-    const { testResults, run } = setup();
-    run();
-    expect(existsSync(testResults)).toBe(true);
   });
 
   test("leaves the shared .promote.lock in place (concurrent-promotion mutex)", () => {

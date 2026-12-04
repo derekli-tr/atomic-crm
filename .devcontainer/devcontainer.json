@@ -13,7 +13,6 @@
     "./npm": {
       "workspaceFolder": "${containerWorkspaceFolder}"
     },
-    "./playwright": {},
     "ghcr.io/devcontainers/features/docker-in-docker:3": {
       "moby": false
     }

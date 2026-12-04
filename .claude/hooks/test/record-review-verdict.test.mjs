@@ -109,7 +109,7 @@ describe("record-review-verdict", () => {
   test("standalone APPROVED with a trailing note still approves", () => {
     run({
       agent_type: "quality-reviewer-TASK-012",
-      last_assistant_message: "APPROVED\nNice work — all e2e specs present.",
+      last_assistant_message: "APPROVED\nNice work — all tests present.",
     });
     expect(existsSync(flag("TASK-012-quality-reviewer"))).toBe(true);
   });

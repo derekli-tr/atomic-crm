@@ -26,7 +26,7 @@ its commits.
 
 - Read/write ONLY inside `<WORKTREE_PATH>` (`.claude/rules/worktree-scope.md`).
   Every Bash call is prefixed `cd <WORKTREE_PATH> &&`.
-- Write ONLY test files (`*.test.ts`, `*.test.tsx`, `e2e/*.spec.ts`) and their
+- Write ONLY test files (`*.test.ts`, `*.test.tsx`) and their
   fixtures. Editing any non-test source file is out of scope, emit `FAILED`.
 
 ## What to do
@@ -36,8 +36,7 @@ its commits.
 2. Derive tests from the acceptance criteria and real edge cases. Follow
    `.claude/rules/testing.md`: assert user-observable behavior, not internals;
    weight toward integration; complete assertions (`toEqual`, not partial
-   `toHaveProperty`). For e2e, load `Skill({skill: "playwright-testing"})` and
-   `Skill({skill: "e2e-conventions"})`.
+   `toHaveProperty`).
 3. Commit your test files on `BRANCH_NAME` with `test(TASK-XXX): <what>`.
 
 ## Strict prohibitions (from testing.md)

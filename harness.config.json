@@ -2,7 +2,6 @@
   "name": "atomic-crm",
   "layout": {
     "src": "src",
-    "e2e": "e2e",
     "adr": "adr"
   },
   "validation": {
@@ -32,7 +31,7 @@
         "kind": "unit",
         "runner": "vitest",
         "config": "vitest.config.ts",
-        "projects": ["app", "claude"],
+        "projects": ["claude"],
         "changedScoped": true
       },
       {
@@ -45,7 +44,7 @@
         "condition": { "pathExists": "supabase/functions" }
       }
     ],
-    "extraForbidden": ["build", "e2e"]
+    "extraForbidden": ["build"]
   },
   "worktree": {
     "provision": "npm-link"
@@ -69,8 +68,6 @@
       "frontend-dev",
       "backend-dev",
       "shadcn-customization",
-      "e2e-conventions",
-      "playwright-testing",
       "adr-writing"
     ]
   },

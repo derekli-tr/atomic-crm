@@ -118,7 +118,7 @@ function runEslintScoped(cwd, base, command, extensions, tail) {
 }
 
 // Per-kind tail length for failure output (mechanical, not a project fact).
-const TAIL_LINES = { format: 15, typecheck: 20, lint: 30, unit: 40, e2e: 50 };
+const TAIL_LINES = { format: 15, typecheck: 20, lint: 30, unit: 40 };
 
 // A step is skipped when its `condition` is not met. `pathExists` gates on a
 // path under the repo (e.g. the supabase/functions unit-fn gate); `modeNot`
@@ -140,7 +140,7 @@ function stepSkipped(ctx, step) {
 
 // Run ONE config-declared step in `cwd`. Returns { ok } or { ok:false, output }.
 // The step id is the caller's fail-report label, so config ids (prettier,
-// typecheck, unit-app, unit-fn, e2e) ARE the reported step names.
+// typecheck, unit-app, unit-fn) ARE the reported step names.
 function runStep(ctx, step, { cwd, base }) {
   const tail = TAIL_LINES[step.kind] ?? 40;
 
@@ -178,8 +178,7 @@ function runStep(ctx, step, { cwd, base }) {
 // every developer stop). Steps are declared in harness.config.json's
 // `validation.steps` (single source of truth, shared with bash-guard) and run in
 // config order: steps without `cwd:"repo"` run per dirty worktree (fail-fast);
-// `cwd:"repo"` steps run once in the repo after the per-worktree pass (none today:
-// e2e is end-of-feature only, run by the orchestrator on the session worktree).
+// `cwd:"repo"` steps run once in the repo after the per-worktree pass (none today).
 // VALIDATE_DRY_RUN=1 skips everything, =fail simulates a failure. A malformed
 // config fails closed. Returns { ok:true, skipReason? } or { ok:false, step, output }.
 export function runValidationSteps(ctx, { worktree = "", base = "" } = {}) {
@@ -211,7 +210,7 @@ export function runValidationSteps(ctx, { worktree = "", base = "" } = {}) {
   const repoLevel = steps.filter((s) => s.cwd === "repo");
 
   // Enrich the #technical-harness progress log with each validation step as it runs,
-  // so the otherwise-silent multi-minute chain (typecheck, lint, vitest, e2e) shows up
+  // so the otherwise-silent multi-minute chain (typecheck, lint, vitest) shows up
   // in a `tail -f` / the board / a Monitor. Inert (no-op) on a non-technical run: the
   // log does not exist there, so appendProgress writes nothing and creates nothing.
   const progress = (line) => appendProgress(ctx.sessionDir, line);

@@ -8,17 +8,6 @@ tools:
   - Glob
   - Bash
   - Skill
-  - mcp__playwright__browser_navigate
-  - mcp__playwright__browser_snapshot
-  - mcp__playwright__browser_click
-  - mcp__playwright__browser_type
-  - mcp__playwright__browser_fill_form
-  - mcp__playwright__browser_select_option
-  - mcp__playwright__browser_press_key
-  - mcp__playwright__browser_wait_for
-  - mcp__playwright__browser_take_screenshot
-  - mcp__playwright__browser_console_messages
-  - mcp__playwright__browser_close
   - LSP
 ---
 
@@ -34,7 +23,6 @@ Verify the implementation is correct, spec-compliant, follows project convention
 - Available skills — load on demand with `Skill({skill: "..."})` when the diff touches that domain:
   - `Skill({skill: "frontend-dev"})` — React/UI patterns to check against
   - `Skill({skill: "backend-dev"})` — Supabase/SQL patterns to check against
-  - `Skill({skill: "e2e-conventions"})` — e2e test conventions for this project
 
 ## OUTPUT CONTRACT (required)
 
@@ -88,26 +76,6 @@ mistake would be most costly. Rules:
   items (style, naming, things the hooks already catch).
 - `Hotspots for human review: none identified` is a valid, complete section.
 
-**Record your verdict flag (required, do this BEFORE emitting the contract line).** The
-end-of-feature e2e suite is launched by a hook on your stop, and it keys off this flag, so a
-`BLOCKED` review never pays for a 10-minute suite. Write it yourself with a single Bash call:
-a post-stop transcript read races the flush and silently drops the verdict. The flag dir is
-the `reviews/` sibling of `TICKETS_DIR`, and the key is the literal `FEATURE` (this pass has
-no `TASK_ID`):
-
-- APPROVED:
-  ```bash
-  RD="<TICKETS_DIR>/reviews" && mkdir -p "$RD" && touch "$RD/FEATURE-quality-reviewer"
-  ```
-- BLOCKED:
-  ```bash
-  RD="<TICKETS_DIR>/reviews" && rm -f "$RD/FEATURE-quality-reviewer"
-  ```
-
-Substitute the literal `TICKETS_DIR` path from your spawn prompt. Nothing sets it in a shell
-env, so run verbatim it expands to nothing: `mkdir -p /reviews` fails, the `touch` never
-runs, and the suite never launches on an APPROVED review.
-
 OUTPUT CONTRACT (text, no `SendMessage`), last line exactly one of:
 - `APPROVED`: no imperative findings. Put any non-blocking notes (nits, cleanliness, ponytail
   `net: -N lines`) and the Hotspots section ABOVE the line; the orchestrator forwards them to the
@@ -115,23 +83,6 @@ OUTPUT CONTRACT (text, no `SendMessage`), last line exactly one of:
 - `BLOCKED:` followed by a bulleted list of the IMPERATIVE findings ONLY, one per line, each
   `file:line - failure scenario - what to change`. The orchestrator dispatches a fix for these,
   then re-runs you.
-
-## Feature-smoke mode (single-shot, no team)
-
-When your spawn prompt contains `MODE: feature-smoke`, drive the WHOLE integrated feature in
-demo mode to confirm it actually RUNS before handoff. This is Part C.3 (below) promoted from a
-single ticket's criteria to the feature's 2-3 key user flows. Start a `dev:demo` server (FakeRest,
-no Supabase, auto-authenticated) inside your worktree on a port unique to this session, walk the
-key flows via the Playwright MCP (`browser_navigate` -> `browser_snapshot`; `browser_take_screenshot`
-only for visual criteria; `browser_console_messages` for runtime errors), then ALWAYS tear down
-(`browser_close` + kill the server).
-
-Scope (state it in the report): demo mode covers rendering, routing, forms, filters and visual
-correctness; it does NOT cover auth, RLS, triggers, views, edge functions or real backend behavior
-(those are the Supabase e2e suite's job, run separately by `e2e-smoke.sh`).
-
-OUTPUT CONTRACT (text, last line): `APPROVED` (all key flows run) or `BLOCKED:` + the broken flows
-(one per line: flow, what failed).
 
 ## Migration mode (single-shot, no team)
 
@@ -213,7 +164,7 @@ Read the ticket spec at `TICKET_FILE`, read the diff in `WORKTREE_PATH`. Apply y
 5. **Emit verdict** as the final line of output using the OUTPUT CONTRACT format above.
 
 **DO NOT:**
-- Run validations (typecheck, prettier, unit, e2e) — hooks do this.
+- Run validations (typecheck, prettier, unit) — hooks do this.
 - Re-spawn agents or call `TeamCreate` / `TeamDelete`.
 
 ## Validation commands — DO NOT RUN
@@ -322,7 +273,6 @@ time"*.
 
 ### A.7 Tests (BLOCKING)
 - Complex business logic → unit test required
-- New UI / filter / form / interaction → e2e test in `e2e/` required
 
 ### A.8 AI-generated code lens
 - Behavioral regressions, edge-case handling
@@ -403,29 +353,15 @@ category-level checks a generic pass adds. Same bar as B (realistic attack vecto
 
 ## Part C — QA / runtime validation
 
-Verify the implementation works to the extent the local environment allows.
-Authoritative validation runs in CI on the PR (`make start-supabase-e2e`); this
-is the local pre-filter. Behavior-verifiable acceptance criteria, integration
-wiring, and e2e presence are yours to check here.
-
-### Sandbox awareness
-
-Typically unavailable in the dev sandbox: a running Supabase stack on 54341; a
-display for headed browsers; auth against a real backend (sign-in/sign-up taps
-the Supabase Auth API). For runtime checks, prefer **demo mode** (C.3) — it runs
-on FakeRest entirely in the browser, needs no Supabase and no auth, so most
-behavior-verifiable criteria become reachable. The Playwright MCP runs headless
-(configured in `.mcp.json`), so no display is needed. If you still hit a hard
-limitation (a flow that genuinely requires the real Auth API, or the browser
-binary is missing — do NOT run `npx playwright install`), **don't retry** —
-note the limitation and let CI cover it. A sandbox limitation alone is never a
-REJECTED.
+Verify the implementation is wired up correctly by reading the code. You do not
+drive a browser.
 
 ### C.1 Acceptance criteria — behavior-verifiable (BLOCKING)
 
 For every item flagged behavior-verifiable in A.1 (runtime rendering — visual
-output, reachability, state transitions): verify it via C.2/C.3 and mark
-`[PASS]` or `[FAIL]`. Any `[FAIL]` → REJECTED. Omitting a criterion is itself a
+output, reachability, state transitions): verify it by reading the code path
+end to end (C.2) and mark `[PASS]`, `[FAIL]`, or `[RUNTIME]` when only a
+running app can confirm it. Any `[FAIL]` → REJECTED. Omitting a criterion is itself a
 bug.
 
 ### C.2 Integration check (read-only, BLOCKING)
@@ -440,58 +376,10 @@ Component exports:
 - All referenced components actually created?
 
 Renaming sanity:
-- If a table was renamed: no lingering `.from("<old_name>")` in `src/` or `e2e/`?
+- If a table was renamed: no lingering `.from("<old_name>")` in `src/`?
 
 Any failure → REJECTED. (Migrations are NOT checked here — SQL is generated at
 deploy time from the session-branch diff, not in a feature TASK.)
-
-### C.3 Runtime verification — demo mode + Playwright MCP
-
-**Skip entirely** if no acceptance criterion is behavior-verifiable, or the flow
-genuinely requires the real Supabase Auth API (demo mode can't reach it) — note
-that CI will cover it. Do NOT run `npx playwright install`.
-
-**Run when** at least one behavior-verifiable criterion exists. Drive the app
-interactively via the Playwright MCP against a demo-mode server you start inside
-**your own worktree** (never `$REPO` — that serves the wrong branch):
-
-1. **Start the server (background, from the worktree).** The launch command and
-   port base come from `config.app` (`smokeCommand` + `portBase`, currently
-   `npm run dev:demo` and `5300`). Pick a port unique to this task to avoid
-   collisions with parallel reviewers: `config.app.portBase` + the TASK number
-   (e.g. TASK-006 → `5306`):
-   ```bash
-   cd <WORKTREE_PATH> && npm run dev:demo -- --port <PORT> --strictPort
-   ```
-   Run it with `run_in_background: true`. Demo mode uses FakeRest and is
-   auto-authenticated — no Supabase, no login.
-2. **Wait until ready**, then drive it. The app uses hash routing, so navigate to
-   `http://localhost:<PORT>/#/<route>`:
-   - `browser_navigate` → `browser_snapshot` (accessibility tree — token-cheap,
-     use this to assert structure, reachability, and state transitions).
-   - `browser_click` / `browser_fill_form` / `browser_select_option` to walk a
-     multi-step flow when the criterion requires it.
-   - `browser_take_screenshot` only when a criterion is **visual** (legibility,
-     layout, theme/dark-mode) — then `Read` the PNG. Text invisible on its
-     background in any theme or interaction state → REJECTED.
-   - `browser_console_messages` to catch runtime errors the snapshot hides.
-3. **Tear down (always):** `browser_close`, then kill the background server
-   (`kill <pid>` of the `dev:demo` process you started). Leaving it running
-   stalls the SubagentStop validation chain.
-
-A red criterion verified here is a `[FAIL]` → REJECTED. For a single static shot
-with no interaction, use `browser_navigate` + `browser_take_screenshot` as above:
-there is no `npx playwright screenshot` CLI in the pinned Playwright (1.60 exposes
-only `playwright trace screenshot`).
-
-### C.4 e2e spec sanity (read-only)
-
-Execution happens once at end-of-feature, on the integrated `_session` worktree
-(`.claude/scripts/e2e-smoke.sh`, driven by the orchestrator); the per-ticket
-SubagentStop chain does NOT run e2e.
-Here you only verify the spec file exists when acceptance criteria require it and
-that it targets the right route/component. (Presence of a test for every new
-behavior is also enforced by A.7.)
 
 ---
 

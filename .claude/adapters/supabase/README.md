@@ -9,8 +9,7 @@ under the optionality model:
   to end with no PD state and no migration mention (the orchestrator terminates
   at promotion; `pending-deploys.mjs` short-circuits to "nothing to deploy").
 - What the adapter provides is declared in `manifest.json`: the detection script,
-  the generate skill, the apply script, the review mode, the write-guard hook, and
-  the e2e-smoke script.
+  the generate skill, the apply script, the review mode, and the write-guard hook.
 
 ## Deploy-relevance
 

@@ -15,7 +15,7 @@ export const CONFIG_FILENAME = "harness.config.json";
 // exists iff its block is present in the config.
 const DEFAULTS = {
   name: "harness",
-  layout: { src: "src", e2e: "e2e", adr: "adr" },
+  layout: { src: "src", adr: "adr" },
   validation: { steps: [], extraForbidden: [] },
   worktree: { provision: "npm-link" },
   skills: { developerMenu: [] },

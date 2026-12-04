@@ -29,7 +29,6 @@ yarn-debug.log*
 yarn-error.log*
 supabase/.branches
 supabase/.temp
-.supabase-e2e/
 
 dist/
 dist-demo/
@@ -48,14 +47,7 @@ public/r/
 # Rendered per-session harness board (render-status hook; cleaned at SessionEnd)
 /.harness/
 
-# Playwright
-.playwright-mcp/
 node_modules/
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-/playwright/.auth/
 
 *.lock
  

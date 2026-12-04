@@ -76,4 +76,3 @@ Resources are registered in `root/CRM.tsx` via `<Resource name="contacts" {...co
 - [ ] New resources follow the file structure and are registered in `root/CRM.tsx`.
 - [ ] Data access uses ra-core hooks, or a dataProvider method via react-query.
 - [ ] Pages touching major UI have both desktop and mobile variants.
-- [ ] If the change touches UI/forms/filters/interactions, an e2e test exists (see `Skill({skill: "e2e-conventions"})`).

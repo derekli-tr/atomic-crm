@@ -2,7 +2,6 @@
   "extraKnownMarketplaces": {},
   "enabledPlugins": {
     "context7@claude-plugins-official": false,
-    "playwright@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": false,
     "supabase@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": true,
@@ -46,11 +45,6 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-bootstrap.mjs",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/ensure-playwright-mcp.mjs",
             "timeout": 10
           },
           {
@@ -217,12 +211,6 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/record-review-verdict.mjs",
             "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/e2e-on-feature-review.mjs",
-            "timeout": 900,
-            "statusMessage": "Running the end-of-feature e2e suite..."
           }
         ]
       },

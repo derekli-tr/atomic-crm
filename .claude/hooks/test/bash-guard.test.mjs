@@ -51,58 +51,6 @@ const isBlocked = (r) => r.stdout.includes('"decision":"block"');
 
 describe("bash-guard hook", () => {
   describe("browser rules — any caller", () => {
-    test("playwright test --headed from main session → blocked", () => {
-      const r = runHook("", "npx playwright test --headed");
-      expect(r.status).toBe(0);
-      expect(isBlocked(r)).toBe(true);
-      expect(r.stdout).toContain("--headed");
-    });
-
-    test("playwright test --ui / --debug → blocked", () => {
-      expect(isBlocked(runHook("", "npx playwright test --ui"))).toBe(true);
-      expect(isBlocked(runHook("", "npx playwright test --debug"))).toBe(true);
-    });
-
-    test("playwright open / codegen from merger → blocked", () => {
-      expect(
-        isBlocked(
-          runHook("merger", "npx playwright open http://localhost:5173"),
-        ),
-      ).toBe(true);
-      expect(isBlocked(runHook("merger", "npx playwright codegen"))).toBe(true);
-    });
-
-    test("headless playwright subcommand from main session → allowed", () => {
-      const r = runHook("", "npx playwright show-report");
-      expect(r.status).toBe(0);
-      expect(isBlocked(r)).toBe(false);
-    });
-
-    // `npx playwright test` IS refused, but by the e2e rule below (no agent launches
-    // the suite), never for a missing --headless flag the CLI cannot even accept.
-    test("plain playwright test is refused for e2e, not for headlessness", () => {
-      const r = runHook("", "npx playwright test");
-      expect(isBlocked(r)).toBe(true);
-      expect(r.stdout).toContain("e2e-on-feature-review");
-      expect(r.stdout).not.toContain("--headed");
-    });
-
-    test("playwright screenshot from merger → allowed (headless default)", () => {
-      const r = runHook(
-        "merger",
-        "npx playwright screenshot http://localhost:5173 out.png",
-      );
-      expect(isBlocked(r)).toBe(false);
-    });
-
-    test("playwright MCP cli with --headless → allowed", () => {
-      const r = runHook(
-        "",
-        "node node_modules/@playwright/mcp/cli.js --headless --isolated",
-      );
-      expect(isBlocked(r)).toBe(false);
-    });
-
     test("vite --open → blocked", () => {
       const r = runHook("", "npm run dev -- --open");
       expect(isBlocked(r)).toBe(true);
@@ -120,7 +68,6 @@ describe("bash-guard hook", () => {
       ["developer", "npx tsc --noEmit"],
       ["developer", "npx vitest run"],
       ["developer", "npm run prettier:apply"],
-      ["quality-reviewer", "npx playwright test"],
       ["quality-reviewer", "make lint"],
       ["developer", "npm run build"],
     ];
@@ -134,57 +81,6 @@ describe("bash-guard hook", () => {
     test("non-gated agent running validation command → allowed", () => {
       const r = runHook("merger", "npm run typecheck");
       expect(isBlocked(r)).toBe(false);
-    });
-
-    // e2e is the one category scoped to EVERY caller: launching the suite is the
-    // e2e-on-feature-review hook's job, so no agent may do it by hand.
-    describe("e2e is blocked for every caller", () => {
-      const e2eCases = [
-        ["orchestrator", "npx playwright test"],
-        [
-          "orchestrator",
-          "E2E_SMOKE_SRC=/tmp/wt/_session bash .claude/scripts/e2e-smoke.sh",
-        ],
-        ["merger", "make test-e2e"],
-        ["", "make test-e2e-ci"],
-      ];
-
-      test.each(e2eCases)("%s running '%s' → blocked", (agent, command) => {
-        const r = runHook(agent, command);
-        expect(r.status).toBe(0);
-        expect(isBlocked(r)).toBe(true);
-      });
-
-      // The dry run starts no Docker stack and takes no slot lease.
-      test("dry run of e2e-smoke.sh → allowed", () => {
-        const r = runHook(
-          "orchestrator",
-          "E2E_SMOKE_DRY=1 bash .claude/scripts/e2e-smoke.sh",
-        );
-        expect(isBlocked(r)).toBe(false);
-      });
-
-      test("dropping e2e from the config unblocks it again", () => {
-        const noE2e = {
-          validation: {
-            steps: [
-              {
-                id: "typecheck",
-                kind: "typecheck",
-                command: "npm run typecheck",
-              },
-            ],
-            extraForbidden: [],
-          },
-          roles: { developer: { model: "sonnet" } },
-        };
-        const r = runHookWithConfig(
-          "orchestrator",
-          "npx playwright test",
-          noE2e,
-        );
-        expect(isBlocked(r)).toBe(false);
-      });
     });
 
     test("main session running validation command → allowed", () => {
@@ -205,7 +101,7 @@ describe("bash-guard hook", () => {
 
   describe("forbidden set is config-driven (no triple-encoding)", () => {
     // A config with only a typecheck step and no extraForbidden: typecheck stays
-    // guarded, but unit/e2e/build are no longer part of the chain, so the guard
+    // guarded, but unit/build are no longer part of the chain, so the guard
     // must NOT block them.
     const typecheckOnly = {
       validation: {

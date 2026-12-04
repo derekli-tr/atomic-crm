@@ -10,17 +10,6 @@ tools:
   - Glob
   - Grep
   - Skill
-  - mcp__playwright__browser_navigate
-  - mcp__playwright__browser_snapshot
-  - mcp__playwright__browser_click
-  - mcp__playwright__browser_type
-  - mcp__playwright__browser_fill_form
-  - mcp__playwright__browser_select_option
-  - mcp__playwright__browser_press_key
-  - mcp__playwright__browser_wait_for
-  - mcp__playwright__browser_take_screenshot
-  - mcp__playwright__browser_console_messages
-  - mcp__playwright__browser_close
   - LSP
 ---
 
@@ -138,8 +127,6 @@ Domain skills — load on demand with `Skill({skill: "..."})` when your task nee
 
 - `Skill({skill: "frontend-dev"})` — React/UI/routing patterns
 - `Skill({skill: "backend-dev"})` — Supabase/SQL/dataProvider patterns
-- `Skill({skill: "e2e-conventions"})` — e2e test conventions for this project
-- `Skill({skill: "playwright-testing"})` — Playwright API and selector patterns
 - `Skill({skill: "shadcn-customization"})` — CSS variables, OKLCH colors, theme presets (load if `"visual_customization": true`)
 - `Skill({skill: "delete-initial-resource"})` — remove an initial CRM resource (contacts, companies, deals, tags, tasks) and every reference to it
 - `Skill({skill: "update-branding"})` — change the CRM logo and/or title
@@ -168,7 +155,7 @@ Bash writes bypass the harness's edit tracking and reach reviewers unformatted. 
 
 ## Validation commands — DO NOT RUN MANUALLY
 
-See `.claude/rules/validation-commands.md` for the full list and rationale. Short version: typecheck / prettier / unit / e2e / lint / build are blocked by `bash-guard`. After implementation + commit, emit the OUTPUT CONTRACT line and stop — the SubagentStop validation chain (typecheck + prettier + lint + unit) runs automatically before your stop is accepted. If validation fails, fix the issues, commit, and stop again.
+See `.claude/rules/validation-commands.md` for the full list and rationale. Short version: typecheck / prettier / unit / lint / build are blocked by `bash-guard`. After implementation + commit, emit the OUTPUT CONTRACT line and stop — the SubagentStop validation chain (typecheck + prettier + lint + unit) runs automatically before your stop is accepted. If validation fails, fix the issues, commit, and stop again.
 
 **Escalate a harness/infra defect, do NOT work around it.** If a stop fails on something that is NOT your diff (a validation step referencing a config the repo does not define, a port already in use, a missing tool, a stale shared fixture), do NOT edit shared config (`vitest.config.ts`, `.claude/settings.json`, root `.env`, build config) from your worktree to make it pass. That pollutes every other ticket. Emit `FAILED: harness config gap: <what broke>` so it is fixed centrally. Your worktree-local code and tests are yours to fix; the shared harness plumbing is not.
 
@@ -240,9 +227,6 @@ Technical decisions:
   - Cons: tradeoff
   - Rationale: final choice
 
-e2e tests:
-- e2e/task-xxx-feature.spec.ts — what it covers
-(or: not required — reason from acceptance_criteria)
 ```
 
 **Keep files small — extract, don't grow.** When a change would push a file past the ~400-line typical ceiling (`coding-style.md`), create a new focused module and import it instead of appending to the existing file. Splitting a large file you already have to touch is in-scope, not scope creep.
@@ -259,7 +243,5 @@ Implement the plan. Stick to ticket scope.
 - TypeScript strict: no `any`, no `@ts-ignore` without JSDoc.
 - JSDoc on every non-trivial exported function.
 - No features outside ticket scope. An adjacent problem you notice (a nearby bug, a tempting refactor) is REPORTED in your final message, never fixed silently in this diff (`coding-style.md` scope discipline).
-- e2e tests in `e2e/` if ticket touches UI/filters/forms/interactions, unless acceptance criteria say otherwise. Call `Skill({skill: "e2e-conventions"})` and `Skill({skill: "playwright-testing"})` before writing e2e tests. Don't run them — ship the spec, CI executes.
-- Silent mode: Playwright without `--headed` / `--ui` / `--debug` (headless is its default), Vite without `--open`, Vitest without `browser.ui`.
-- **Self-verification in the browser (optional, before commit).** When a change is behavior-visible and you want to confirm it renders before handing off to review, drive it via the Playwright MCP against a demo-mode server you start **inside your own worktree** (never `$REPO`). The launch command and port base come from `config.app` (`smokeCommand` + `portBase`, currently `npm run dev:demo` and `5300`): `cd <WORKTREE_PATH> && npm run dev:demo -- --port <PORT> --strictPort` (run in background; pick a port unique to this task, e.g. `5300` + the TASK number). Demo mode is FakeRest + auto-authenticated (no Supabase, no login); with `config.app.hashRouting` the app uses hash routing, so navigate to `http://localhost:<PORT>/#/<route>`. Prefer `browser_snapshot` (accessibility tree, token-cheap) over `browser_take_screenshot` (reserve pixels for visual/legibility checks). **Always tear down** `browser_close` and kill the server before you stop, or the SubagentStop validation chain stalls. This is for your own confidence; the quality-reviewer re-verifies in its Part C. It does **not** replace the required e2e spec.
+- Silent mode: Vite without `--open`.
 - Architecture Decision Records: load `Skill({skill: "adr-writing"})` only when the change introduces a structural decision (see WORKFLOW step 3). Skip by default.
