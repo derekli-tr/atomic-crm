@@ -37,6 +37,7 @@ npx supabase db diff --local -f <name>  # Generate migration from schema changes
 npx supabase migration up --local       # Apply migrations locally
 npx supabase db push                    # Push migrations to remote
 npx supabase db reset --local           # Reset local database (destructive)
+npm run clean-test-data                 # Delete records that are not in the seed (add -- --dry-run to preview)
 ```
 
 ### Registry (Shadcn Components)
